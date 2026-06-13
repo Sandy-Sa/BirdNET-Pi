@@ -128,7 +128,9 @@ if(isset($_GET["latitude"])){
     // check if valid date and time
     $datetime = DateTime::createFromFormat('Y-m-d H:i', $_GET['date'] . ' ' . $_GET['time']);
     if ($datetime && $datetime->format('Y-m-d H:i') === $_GET['date'] . ' ' . $_GET['time']) {
-      exec("sudo date -s '".$_GET['date']." ".$_GET['time']."'");
+      // The DateTime round-trip above already constrains input to a strict format;
+      // escapeshellarg() is defense-in-depth in case that validation is ever loosened.
+      exec("sudo date -s ".escapeshellarg($_GET['date']." ".$_GET['time']));
     }
   } else {
     // user checked 'use time from internet if available,' so make sure that's on

@@ -35,9 +35,7 @@ def get_data(now=None):
 
 
 # Function to show value on bars - from https://stackoverflow.com/questions/43214978/seaborn-barplot-displaying-values
-def show_values_on_bars(ax, label):
-    conf = get_settings()
-
+def show_values_on_bars(ax, label, conf):
     for i, p in enumerate(ax.patches):
         x = p.get_x() + p.get_width() * 0.9
         y = p.get_y() + p.get_height() / 2
@@ -66,15 +64,16 @@ def wrap_width(txt):
 
 
 def create_plot(df_plt_today, now, is_top=None):
+    sci_name_counts = df_plt_today['Sci_Name'].value_counts()
     if is_top is not None:
         readings = 10
         if is_top:
-            plt_selection_today = (df_plt_today['Sci_Name'].value_counts()[:readings])
+            plt_selection_today = sci_name_counts[:readings]
         else:
-            plt_selection_today = (df_plt_today['Sci_Name'].value_counts()[-readings:])
+            plt_selection_today = sci_name_counts[-readings:]
     else:
-        plt_selection_today = df_plt_today['Sci_Name'].value_counts()
-        readings = len(df_plt_today['Sci_Name'].value_counts())
+        plt_selection_today = sci_name_counts
+        readings = len(sci_name_counts)
 
     df_plt_selection_today = df_plt_today[df_plt_today.Sci_Name.isin(plt_selection_today.index)]
 
@@ -124,7 +123,7 @@ def create_plot(df_plt_today, now, is_top=None):
                          palette=dict(zip(confmax.index, colors)), order=freq_order, ax=axs[0], edgecolor='lightgrey')
 
     # Prints Max Confidence on bars
-    show_values_on_bars(axs[0], confmax)
+    show_values_on_bars(axs[0], confmax, conf)
 
     # Try plot grid lines between bars - problem at the moment plots grid lines on bars - want between bars
     names_key = df_plt_today.sort_values('Time', ascending=False).groupby('Sci_Name').first()['Com_Name']
@@ -180,7 +179,6 @@ def create_plot(df_plt_today, now, is_top=None):
     # Save combined plot
     save_name = os.path.expanduser(f"~/BirdSongs/Extracted/Charts/{name}-{now.strftime('%Y-%m-%d')}.png")
     plt.savefig(save_name)
-    plt.show()
     plt.close()
 
 
@@ -198,11 +196,6 @@ def main(daemon, sleep_m):
     last_run = None
     while True:
         now = datetime.now()
-        # now = datetime.strptime('2023-12-13T23:59:59', "%Y-%m-%dT%H:%M:%S")
-        # now = datetime.strptime('2024-01-02T23:59:59', "%Y-%m-%dT%H:%M:%S")
-        # now = datetime.strptime('2024-02-26T23:59:59', "%Y-%m-%dT%H:%M:%S")
-        # now = datetime.strptime('2024-04-03T23:59:59', "%Y-%m-%dT%H:%M:%S")
-        # now = datetime.strptime('2024-04-07T23:59:59', "%Y-%m-%dT%H:%M:%S")
         if last_run and now.day != last_run.day:
             print("getting yesterday's dataset")
             yesterday = last_run.replace(hour=23, minute=59)

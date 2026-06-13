@@ -128,16 +128,17 @@ function relativeTime($ts)
 
 if(isset($_GET['ajax_detections']) && $_GET['ajax_detections'] == "true"  ) {
   if(isset($_GET['searchterm'])) {
-    if(strtolower(explode(" ", $_GET['searchterm'])[0]) == "not") {
+    $searchterm = $_GET['searchterm'];
+    if(strtolower(explode(" ", $searchterm)[0]) == "not") {
       $not = "NOT ";
       $operator = "AND";
-      $_GET['searchterm'] =  str_replace("not ", "", $_GET['searchterm']);
-      $_GET['searchterm'] =  str_replace("NOT ", "", $_GET['searchterm']);
+      $searchterm = str_replace(array("not ", "NOT "), "", $searchterm);
     } else {
       $not = "";
       $operator = "OR";
     }
-    $searchquery = "AND (Com_name ".$not."LIKE '%".$_GET['searchterm']."%' ".$operator." Sci_name ".$not."LIKE '%".$_GET['searchterm']."%' ".$operator." Confidence ".$not."LIKE '%".$_GET['searchterm']."%' ".$operator." File_Name ".$not."LIKE '%".$_GET['searchterm']."%' ".$operator." Time ".$not."LIKE '%".$_GET['searchterm']."%')";
+    // Bind the term as a parameter (:term is reused across all LIKE clauses) to avoid SQL injection.
+    $searchquery = "AND (Com_name ".$not."LIKE :term ".$operator." Sci_name ".$not."LIKE :term ".$operator." Confidence ".$not."LIKE :term ".$operator." File_Name ".$not."LIKE :term ".$operator." Time ".$not."LIKE :term)";
   } else {
     $searchquery = "";
   }
@@ -153,6 +154,9 @@ if(isset($_GET['ajax_detections']) && $_GET['ajax_detections'] == "true"  ) {
     
   }
   ensure_db_ok($statement0);
+  if(isset($_GET['searchterm'])) {
+    $statement0->bindValue(':term', '%'.$searchterm.'%', SQLITE3_TEXT);
+  }
   $result0 = $statement0->execute();
 
   ?> <table>
