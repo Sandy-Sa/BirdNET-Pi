@@ -236,7 +236,12 @@ backup_recordings() {
     --partial                 # a 20 GB first run must survive an interruption
     --stats
   )
-  [ "$DRY_RUN" -eq 1 ] && args+=(-n)
+  # -v is forced under -n on purpose. openrsync's --stats counts what it
+  # *actually* transferred, which in a dry run is always zero -- it will report
+  # "Number of files transferred: 0" even against an empty destination, unlike
+  # GNU rsync, which reports what it would have sent. The per-file listing from
+  # -v is the only honest preview of the delta.
+  [ "$DRY_RUN" -eq 1 ] && args+=(-n -v)
   [ "$VERBOSE" -eq 1 ] && args+=(-v)
   [ "$DELETE" -eq 1 ] && args+=(--delete)
 

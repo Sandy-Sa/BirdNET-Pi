@@ -166,6 +166,11 @@ Things that are deliberate, and that will look wrong if you change them:
   backup doubles as an offload.
 - **macOS 26 ships openrsync**, not GNU rsync 3.x. The flags used here are
   verified against it; `--info=progress2` and friends are not assumed.
+- **Do not read `--stats` in a dry run.** openrsync counts what it actually
+  transferred, so `-n` always reports `Number of files transferred: 0`, even
+  against an empty destination — GNU rsync instead reports what it *would* have
+  sent. `-n` therefore forces `-v`, and the per-file listing is the real
+  preview. `Number of files:` (the enumeration) is still meaningful.
 
 ## Caveats
 
