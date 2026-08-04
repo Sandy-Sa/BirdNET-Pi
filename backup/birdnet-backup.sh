@@ -111,9 +111,16 @@ preflight() {
   }
 
   # Prove it is writable rather than assuming; SMB shares can mount read-only.
+  # Keep the actual error: "Operation not permitted" (macOS denying this
+  # process access to a network volume) needs a completely different fix from
+  # "Permission denied" or a disconnected share, and swallowing stderr here
+  # makes the two indistinguishable in the morning.
   local probe="${DEST_ROOT}/.write-probe.$$"
   if [ "$DRY_RUN" -eq 0 ]; then
-    touch "$probe" 2>/dev/null || skip "${DEST_ROOT} is not writable"
+    local err
+    if ! err=$(touch "$probe" 2>&1); then
+      skip "${DEST_ROOT} is not writable: ${err:-unknown error}"
+    fi
     rm -f "$probe"
   fi
 

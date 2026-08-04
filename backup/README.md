@@ -67,35 +67,75 @@ backup/birdnet-backup.sh -n
 backup/birdnet-backup.sh
 ```
 
-Schedule it for 22:00 daily:
+## Run it manually
+
+This is the supported way to run it — see the next section for why it is not
+scheduled.
+
+```sh
+caffeinate -s backup/birdnet-backup.sh
+```
+
+`caffeinate -s` keeps the Mac awake for the duration while on AC power, which
+matters because a full catch-up run takes hours. On battery the machine still
+sleeps; `--partial` keeps the progress and the next run resumes from it.
+
+It must be started from a terminal, not from launchd or cron — again, see below.
+
+## Why this is not on a schedule
+
+**macOS blocks launchd-spawned processes from network volumes**, and a
+background job gets no prompt to fix it.
+
+A LaunchAgent was tried first and failed every night. It fired on time and
+exited 0, but every run stopped at:
+
+    SKIP: /Volumes/Personal-Drive/backup/birdnet-pi is not writable: \
+    touch: ...: Operation not permitted
+
+The same script, same user, seconds apart, tells the whole story:
+
+| Launched from | `ls` the share | `touch` a file |
+| ------------- | -------------- | -------------- |
+| a terminal    | ok             | ok             |
+| launchd       | fail           | Operation not permitted |
+
+`Operation not permitted` is EPERM from TCC, not a filesystem error. The same
+launchd job writes `~/Library/Logs` happily, so it is not a general permissions
+problem — it is specifically the network volume. A terminal has been granted
+that access; a bare LaunchAgent inherits nothing.
+
+Fixing it means granting Full Disk Access, which can only be done by hand in
+System Settings and cannot be scripted. Two ways, if you ever want the schedule
+back:
+
+- Wrap the script in a small `.app` and grant Full Disk Access to that alone.
+  Narrow, and it appears in System Settings under its own name.
+- Grant Full Disk Access to `/bin/bash`. One click, but then *every* shell
+  script on the machine has it.
+
+[`local.birdnet-backup.plist`](local.birdnet-backup.plist) is kept here for that
+case. It runs at 22:00 daily and is loaded with:
 
 ```sh
 cp backup/local.birdnet-backup.plist ~/Library/LaunchAgents/
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.birdnet-backup.plist
 ```
 
-Check, trigger by hand, or remove:
+**Do not load it without granting the access first** — it will skip silently
+every night and look like a working backup. Verify a grant took effect by
+running the script from launchd and checking the log says `Preflight OK`:
 
 ```sh
-launchctl print gui/$(id -u)/local.birdnet-backup | head -20
 launchctl kickstart -p gui/$(id -u)/local.birdnet-backup
-launchctl bootout gui/$(id -u)/local.birdnet-backup
+tail -5 ~/Library/Logs/birdnet-backup/backup-*.log
 ```
 
-## What happens at 22:00
+## What a run does
 
-If the Mac is asleep at 22:00 the job runs once when it next wakes; if it is
-powered off, once at next boot. launchd coalesces missed occurrences, so a
-week away produces one catch-up run, not seven.
-
-While it runs, `caffeinate -s` holds off system sleep — but only on AC power.
-On battery the machine still sleeps mid-transfer; `--partial` keeps the progress
-and the next run picks it up.
-
-The run then checks that the share is genuinely mounted and writable and that
-the Pi answers over SSH. **If either is missing it logs `SKIP:` and exits 0** —
-this is the normal outcome for a night away from home, not an error, and
-nothing is written.
+It first checks that the share is genuinely mounted and writable and that the Pi
+answers over SSH. **If either is missing it logs `SKIP:` and exits 0** — nothing
+is written. The failure above is exactly this check earning its keep.
 
 When both are present:
 
