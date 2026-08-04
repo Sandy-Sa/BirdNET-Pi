@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Daily BirdNET-Pi backup at 22:00.
+
+  This is a LaunchAgent, not a LaunchDaemon, and that matters: the NAS share is
+  mounted inside the login session, so a daemon running in the system domain
+  would not see /Volumes/Personal-Drive at all.
+
+  Install:
+    cp backup/local.birdnet-backup.plist ~/Library/LaunchAgents/
+    launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.birdnet-backup.plist
+
+  Edit ProgramArguments below if the repo lives somewhere else.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>local.birdnet-backup</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/full_of_bugs/repos/BirdNET-Pi/backup/birdnet-backup.sh</string>
+    </array>
+
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key>
+        <integer>22</integer>
+        <key>Minute</key>
+        <integer>0</integer>
+    </dict>
+
+    <!-- Do not fire on login or on every reload; 22:00 is the only trigger. -->
+    <key>RunAtLoad</key>
+    <false/>
+
+    <!-- launchd's own capture of anything the script writes to the terminal.
+         The detailed per-run logs live in ~/Library/Logs/birdnet-backup/. -->
+    <key>StandardOutPath</key>
+    <string>/Users/full_of_bugs/Library/Logs/birdnet-backup/launchd.out.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/full_of_bugs/Library/Logs/birdnet-backup/launchd.err.log</string>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/usr/bin:/bin:/usr/sbin:/sbin:/usr/local/bin:/opt/homebrew/bin</string>
+    </dict>
+
+    <!-- Yield to interactive work: a 20 GB sync should not make the machine
+         feel slow if it happens to still be running. -->
+    <key>Nice</key>
+    <integer>5</integer>
+    <key>LowPriorityIO</key>
+    <true/>
+
+    <!-- Cap a wedged run at six hours so it cannot overlap the next night. -->
+    <key>ExitTimeOut</key>
+    <integer>21600</integer>
+</dict>
+</plist>

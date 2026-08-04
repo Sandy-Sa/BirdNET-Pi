@@ -47,3 +47,6 @@ HUMAN.txt
 include_species_list.txt
 whitelist_species_list.txt
 /nbproject/private/
+
+# Local backup config (paths/hosts specific to one machine)
+backup/birdnet-backup.conf
