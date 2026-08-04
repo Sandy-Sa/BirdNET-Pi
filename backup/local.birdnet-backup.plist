@@ -18,8 +18,15 @@
     <key>Label</key>
     <string>local.birdnet-backup</string>
 
+    <!-- caffeinate -s holds off system sleep for as long as the backup runs,
+         but only while on AC power. The catch-up sync is tens of gigabytes over
+         wifi and would otherwise be cut short by idle sleep. On battery the
+         machine still sleeps; rsync's --partial keeps the progress and the next
+         run resumes from it. -->
     <key>ProgramArguments</key>
     <array>
+        <string>/usr/bin/caffeinate</string>
+        <string>-s</string>
         <string>/Users/full_of_bugs/repos/BirdNET-Pi/backup/birdnet-backup.sh</string>
     </array>
 

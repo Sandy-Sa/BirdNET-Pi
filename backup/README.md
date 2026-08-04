@@ -88,6 +88,10 @@ If the Mac is asleep at 22:00 the job runs once when it next wakes; if it is
 powered off, once at next boot. launchd coalesces missed occurrences, so a
 week away produces one catch-up run, not seven.
 
+While it runs, `caffeinate -s` holds off system sleep — but only on AC power.
+On battery the machine still sleeps mid-transfer; `--partial` keeps the progress
+and the next run picks it up.
+
 The run then checks that the share is genuinely mounted and writable and that
 the Pi answers over SSH. **If either is missing it logs `SKIP:` and exits 0** —
 this is the normal outcome for a night away from home, not an error, and
