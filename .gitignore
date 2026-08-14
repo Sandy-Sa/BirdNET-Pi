@@ -34,6 +34,7 @@ IdentifiedSoFar.txt
 IdentifiedSoFar.txt.bak
 Birders_Guide_Installer_Configuration.txt
 birdnet/
+.venv/
 templates/*.service
 scripts/*.txt
 scripts/*.db

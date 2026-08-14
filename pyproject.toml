@@ -1,0 +1,78 @@
+[project]
+name = "birdnet-pi"
+version = "0.13.0"
+description = "Realtime acoustic bird classification for Raspberry Pi"
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+
+# Direct dependencies, pinned exactly. uv.lock pins the transitive set per
+# target, so a reinstall on a Pi resolves to the same tree every time.
+# Bump these deliberately (uv lock --upgrade-package <name>), never by floating.
+dependencies = [
+    "apprise==1.12.0",
+    "inotify==0.2.12",
+    "librosa==0.11.0",
+    "matplotlib==3.11.1",
+    "paho-mqtt==2.1.0",
+    "pandas==2.3.3",
+    "pillow==11.3.0",
+    "plotly==6.9.0",
+    "pytz==2026.3.post1",
+    "requests==2.34.2",
+    "seaborn==0.13.2",
+    "soundfile==0.14.0",
+    "streamlit==1.61.1",
+    "suntime==1.3.2",
+    "tzlocal==5.4.4",
+    # numpy cannot take a single exact pin: tflite_runtime 2.17.1 requires
+    # 1.26.x on CPython 3.11, while the 3.13 stack resolves to 2.x. uv.lock
+    # records the exact version chosen for each target.
+    "numpy<3 ; sys_platform != 'darwin'",
+    "pyarrow==20.0.0 ; sys_platform != 'darwin'",
+    # macOS is the development target only. pyarrow's macOS wheels abort on
+    # import when paired with numpy 1.x (apache/arrow#40088), and uv otherwise
+    # collapses macOS onto the Linux fork's numpy 1.26.4. BirdNET-Analyzer
+    # carries the same Darwin-only pyarrow floor for this bug. Nothing here
+    # reaches the Pi.
+    "numpy>=2 ; sys_platform == 'darwin'",
+    "pyarrow>=22.0.0 ; sys_platform == 'darwin'",
+    # Inference runtime. On Linux this is the small (50MB) tflite_runtime wheel;
+    # scripts/utils/models.py falls back to tensorflow.lite everywhere else, so
+    # the analysis code stays runnable on a dev machine without putting a
+    # 280MB TensorFlow on the Pi.
+    "tflite-runtime==2.17.1 ; sys_platform == 'linux'",
+    "tensorflow==2.21.0 ; sys_platform != 'linux'",
+]
+
+[dependency-groups]
+dev = [
+    "flake8==7.3.0",
+    "pytest==8.4.2",
+]
+
+[tool.uv]
+# scripts/ is a loose collection of entry points, not an installable package.
+package = false
+# Prefer the distro interpreter, so a Pi installs against the Python that
+# Bookworm/Trixie already ships rather than downloading a second one.
+python-preference = "system"
+# The only targets install_birdnet.sh accepts, plus macOS for development.
+# Without this uv also solves for e.g. linux/armv7l, where no tflite_runtime
+# wheel exists and resolution fails.
+environments = [
+    "sys_platform == 'linux' and platform_machine == 'aarch64'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+    "sys_platform == 'darwin'",
+]
+
+[tool.uv.sources]
+# Prebuilt tflite_runtime wheels, hosted by upstream because PyPI carries no
+# aarch64 builds. One entry per (arch, CPython minor) the installer supports.
+tflite-runtime = [
+    { url = "https://github.com/Nachtzuster/BirdNET-Pi/releases/download/v0.1/tflite_runtime-2.17.1-cp311-cp311-linux_aarch64.whl", marker = "platform_machine == 'aarch64' and python_full_version >= '3.11' and python_full_version < '3.12'" },
+    { url = "https://github.com/Nachtzuster/BirdNET-Pi/releases/download/v0.1/tflite_runtime-2.17.1-cp312-cp312-linux_aarch64.whl", marker = "platform_machine == 'aarch64' and python_full_version >= '3.12' and python_full_version < '3.13'" },
+    { url = "https://github.com/Nachtzuster/BirdNET-Pi/releases/download/v0.1/tflite_runtime-2.17.1-cp313-cp313-linux_aarch64.whl", marker = "platform_machine == 'aarch64' and python_full_version >= '3.13' and python_full_version < '3.14'" },
+    { url = "https://github.com/Nachtzuster/BirdNET-Pi/releases/download/v0.1/tflite_runtime-2.17.1-cp311-cp311-linux_x86_64.whl", marker = "platform_machine == 'x86_64' and python_full_version >= '3.11' and python_full_version < '3.12'" },
+    { url = "https://github.com/Nachtzuster/BirdNET-Pi/releases/download/v0.1/tflite_runtime-2.17.1-cp312-cp312-linux_x86_64.whl", marker = "platform_machine == 'x86_64' and python_full_version >= '3.12' and python_full_version < '3.13'" },
+    { url = "https://github.com/Nachtzuster/BirdNET-Pi/releases/download/v0.1/tflite_runtime-2.17.1-cp313-cp313-linux_x86_64.whl", marker = "platform_machine == 'x86_64' and python_full_version >= '3.13' and python_full_version < '3.14'" },
+]

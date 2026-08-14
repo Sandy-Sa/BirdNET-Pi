@@ -1,3 +1,6 @@
 [flake8]
 max-line-length = 160
 max-complexity = 15
+# uv builds the project environment inside the repo (birdnet/, or .venv when
+# UV_PROJECT_ENVIRONMENT is unset), so keep site-packages out of the lint.
+extend-exclude = birdnet,.venv,scripts/filemanager

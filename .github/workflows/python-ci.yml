@@ -6,28 +6,25 @@ on:
       - main
     paths:
       - '**.py'
+      - 'pyproject.toml'
+      - 'uv.lock'
 
 jobs:
   python-lint:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.9", "3.11", "3.13"]
+        # The range pyproject.toml declares: Bookworm ships 3.11, Trixie 3.13.
+        python-version: ["3.11", "3.12", "3.13"]
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
         with:
-          python-version: ${{ matrix.python-version }}
-          cache: 'pip'
-          architecture: 'x64'
-
-      - name: Install flake8
-        run: pip install flake8
+          enable-cache: true
 
       - name: Run Flake8 Lint
-        run: |
-          flake8
+        run: uv run --frozen --python ${{ matrix.python-version }} flake8

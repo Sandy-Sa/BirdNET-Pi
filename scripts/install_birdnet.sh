@@ -32,15 +32,13 @@ install_birdnet() {
   fi
   cd ~/BirdNET-Pi || exit 1
   echo "Establishing a python virtual environment"
-  python3 -m venv birdnet
-  source ./birdnet/bin/activate
-  pip3 install wheel
-  get_tf_whl
   LOOP_COUNT=2
-  while ! pip3 install -U -r ./requirements_custom.txt
+  while ! sync_birdnet_env
   do
     LOOP_COUNT=$(( LOOP_COUNT - 1 ))
-    pip3 cache purge
+    # Tolerate a missing uv here: if the failure was get_uv itself, this
+    # script runs under `set -e` and would exit before the retry.
+    uv cache clean || true
     [ $LOOP_COUNT == 0 ] && exit 1
     sleep 5
   done

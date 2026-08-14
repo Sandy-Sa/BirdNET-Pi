@@ -12,10 +12,14 @@ but would need to be aarch64."
   exit 1
 fi
 
-PY_VERSION=$(python3 -c "import sys; print(f'{sys.version_info[0]}{sys.version_info[1]}')")
-if [ "${PY_VERSION}" == "39" ] ;then
-  echo "### BirdNET-Pi requires a newer OS. Bullseye is deprecated, please use Bookworm. ###"
-  [ -z "${FORCE_BULLSEYE}" ] && exit
+# pyproject.toml requires >=3.11,<3.14, and the prebuilt tflite_runtime wheels
+# only cover cp311-cp313. The old FORCE_BULLSEYE override is gone with it:
+# on Python 3.9 the dependency resolve now fails outright, so refuse up front
+# rather than partway through the install.
+if ! python3 -c "import sys; sys.exit(0 if (3,11) <= sys.version_info < (3,14) else 1)" ;then
+  echo "### BirdNET-Pi requires Python 3.11-3.13 (Bookworm or Trixie).
+You have $(python3 -c 'import sys; print(".".join(map(str, sys.version_info[:3])))'). ###"
+  exit 1
 fi
 
 # we require passwordless sudo

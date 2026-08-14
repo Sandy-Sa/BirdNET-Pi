@@ -1,45 +1,36 @@
 # this should only contain functions and assignments, ie source install.sh should not have side effects.
 
-get_tf_whl () {
-  BASE_URL=https://github.com/Nachtzuster/BirdNET-Pi/releases/download/v0.1/
+# The venv path is baked into the service templates, config.php and several
+# scripts, so keep uv's environment exactly where pip used to put it.
+export UV_PROJECT_ENVIRONMENT=$HOME/BirdNET-Pi/birdnet
 
-  ARCH=$(uname -m)
-  PY_VERSION=$(python3 -c "import sys; print(f'{sys.version_info[0]}{sys.version_info[1]}')")
-  case "${ARCH}-${PY_VERSION}" in
-    aarch64-39)
-      WHL=tflite_runtime-2.11.0-cp39-none-linux_aarch64.whl
-      ;;
-    aarch64-311)
-      WHL=tflite_runtime-2.17.1-cp311-cp311-linux_aarch64.whl
-      ;;
-    aarch64-312)
-      WHL=tflite_runtime-2.17.1-cp312-cp312-linux_aarch64.whl
-      ;;
-    aarch64-313)
-      WHL=tflite_runtime-2.17.1-cp313-cp313-linux_aarch64.whl
-      ;;
-    x86_64-39)
-      WHL=tflite_runtime-2.11.0-cp39-cp39-linux_x86_64.whl
-      ;;
-    x86_64-311)
-      WHL=tflite_runtime-2.17.1-cp311-cp311-linux_x86_64.whl
-      ;;
-    x86_64-312)
-      WHL=tflite_runtime-2.17.1-cp312-cp312-linux_x86_64.whl
-      ;;
-    x86_64-313)
-      WHL=tflite_runtime-2.17.1-cp313-cp313-linux_x86_64.whl
-      ;;
-    *)
-      echo "No tflite version found for ${ARCH}-${PY_VERSION}"
-      WHL=''
-      ;;
-  esac
-  if [ -n "$WHL" ]; then
-    {
-      curl -L -o $HOME/BirdNET-Pi/$WHL $BASE_URL$WHL
-      sed "s/tensorflow.*/$WHL/" $HOME/BirdNET-Pi/requirements.txt > requirements_custom.txt
-    }
+# Install to /usr/local/bin so root and the birdnet user share one uv; the
+# updater runs as root while the venv must stay owned by the birdnet user.
+get_uv () {
+  export PATH="/usr/local/bin:$HOME/.local/bin:$PATH"
+  command -v uv &> /dev/null && return 0
+  if [ "$EUID" == 0 ]; then
+    curl -LsSf https://astral.sh/uv/install.sh | UV_INSTALL_DIR=/usr/local/bin sh || return 1
+  else
+    curl -LsSf https://astral.sh/uv/install.sh | sh || return 1
+  fi
+  command -v uv &> /dev/null
+}
+
+# Resolve the environment from uv.lock. --frozen fails rather than re-resolving,
+# so an install can never silently pick up a dependency set that was never
+# tested. install_birdnet.sh calls this as the birdnet user and
+# update_birdnet_snippets.sh calls it as root, hence the drop back to $USER.
+sync_birdnet_env () {
+  get_uv || { echo "Could not install uv"; return 1; }
+  local uv_bin
+  uv_bin=$(command -v uv)
+  if [ "$EUID" == 0 ] && [ -n "$USER" ] && [ "$USER" != root ]; then
+    sudo -u "$USER" env HOME="$HOME" \
+      UV_PROJECT_ENVIRONMENT="$UV_PROJECT_ENVIRONMENT" \
+      "$uv_bin" sync --project "$HOME/BirdNET-Pi" --frozen --no-dev
+  else
+    "$uv_bin" sync --project "$HOME/BirdNET-Pi" --frozen --no-dev
   fi
 }
 
